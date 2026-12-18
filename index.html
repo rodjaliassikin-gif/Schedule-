@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jadwal Security</title>
+<meta name="claude:search" content="Halaman jadwal shift security untuk tiga petugas dengan pola 2 hari Pagi, 2 hari Malam, 2 hari Off. Menampilkan jam digital, siapa yang sedang bertugas, jadwal hari ini, tabel jadwal per bulan, dan daftar libur nasional. Tampilan terang berwarna biru, mirip aplikasi pencatatan patroli. Disebut juga roster atau jadwal piket.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2d7eb5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f6;--card:#fff;--text:#0f172a;--muted:#64748b;--accent:#2d7eb5;--accent-soft:rgba(45,126,181,.12);--danger:#dc2626;--border:rgba(15,23,42,.08)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Public Sans',system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:460px;margin:0 auto;padding-block:calc(16px + env(safe-area-inset-top,0px)) calc(50px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head><body><div class="wrap">
+
+<style>
+.head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.head img{width:44px;height:44px;border-radius:12px;box-shadow:0 2px 8px rgba(15,23,42,.15)}
+.head h1{margin:0;font-size:19px;font-weight:800;letter-spacing:.01em}
+.head p{margin:2px 0 0;font-size:12.5px;color:var(--muted);font-weight:600}
+.clock{padding:14px 10px 12px;border-radius:16px;background:linear-gradient(135deg,#bae6fd 0%,#a5f3fc 50%,#bbf7d0 100%);border:1px solid rgba(45,126,181,.18);box-shadow:0 4px 14px rgba(45,126,181,.12);text-align:center}
+.clock .t{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:34px;font-weight:800;letter-spacing:.06em;color:#0369a1;font-variant-numeric:tabular-nums}
+.clock .z{font-size:13px;font-weight:700;color:#5b84a3;margin-left:6px}
+.clock .d{margin:4px 0 0;font-size:14px;font-weight:700;color:#0f766e}
+</style>
+<div class="head"><img src="icon-192.png" alt=""><div><h1>Jadwal Security</h1><p>Pola 2 Pagi · 2 Malam · 2 Off</p></div></div>
+<div class="clock"><span class="t" id="clk">--:--:--</span><span class="z">WIB</span><p class="d" id="dt">—</p></div>
+<div id="hol" hidden></div>
+
+<style>
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px}
+.sec h2{margin:0;font-size:15px;font-weight:800}
+.sec span{font-size:12.5px;color:var(--muted);font-weight:600}
+.today{display:flex;gap:6px}
+.tc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:12px 4px;border-radius:10px;cursor:pointer;border:2px solid transparent;transition:border-color .15s}
+.tc.me{border-color:var(--accent)}
+.tc b{font-size:15px;font-weight:700}
+.tc strong{font-size:22px;font-weight:800}
+.tc small{font-size:11.5px;font-weight:700}
+.tc.P{background:rgba(74,222,128,.2)}.tc.P strong{color:#15803d}
+.tc.M{background:rgba(96,165,250,.2)}.tc.M strong{color:#1d4ed8}
+.tc.O{background:rgba(148,163,184,.18)}.tc.O strong{color:#475569}
+.live{color:#e11d1d;font-weight:800;font-size:12px;display:inline-flex;align-items:center;gap:4px}
+.live i{width:9px;height:9px;border-radius:50%;background:#ff1f1f;box-shadow:0 0 6px 2px rgba(255,31,31,.6);animation:bl .9s ease-in-out infinite}
+@keyframes bl{50%{opacity:.25}}
+.legend{display:flex;gap:6px;margin-top:10px}
+.legend div{flex:1;font-size:12px;font-weight:700;padding:7px 4px;border-radius:9px;text-align:center;line-height:1.35}
+.legend small{display:block;font-weight:600;opacity:.8}
+.legend .P{background:rgba(74,222,128,.2);color:#15803d}.legend .M{background:rgba(96,165,250,.2);color:#1d4ed8}.legend .O{background:rgba(148,163,184,.18);color:#475569}
+</style>
+<div class="sec"><h2 id="todayLbl">Hari Ini</h2><span>ketuk nama = tandai saya</span></div>
+<div class="today" id="today"></div>
+<div class="legend">
+  <div class="P">P · Pagi<small>07:00–19:00</small></div>
+  <div class="M">M · Malam<small>19:00–07:00</small></div>
+  <div class="O">O · Off<small>libur jaga</small></div>
+</div>
+
+<style>
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px}
+.nav{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.nav button{border:1px solid var(--border);background:var(--card);border-radius:10px;width:42px;height:42px;font-size:18px;font-weight:800;color:var(--accent);cursor:pointer;flex:none}
+.nav button:disabled{opacity:.3;cursor:default}
+.nav .m{flex:1;text-align:center;font-weight:800;font-size:16.5px}
+.nav .go{width:auto;padding:0 12px;font-size:13px;font-family:inherit}
+.tw{overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+table{border-collapse:separate;border-spacing:0;font-size:13px;width:100%}
+th,td{text-align:center}
+th{padding:5px 4px;min-width:40px;white-space:nowrap;line-height:1.3;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border)}
+th.first,td.first{position:sticky;left:0;z-index:2;background:var(--card);text-align:left;padding:7px 8px;white-space:nowrap;border-right:1px solid var(--border)}
+td.first{font-weight:700}
+td{padding:5px 3px}
+th.tod,td.tod{background:var(--accent-soft)}
+th.tod{color:var(--text);font-weight:800}
+th.hol,td.hol{background:rgba(255,160,140,.16)}th.hol{color:#c2410c;font-weight:800}
+th.cut,td.cut{background:rgba(246,197,106,.2)}th.cut{color:#b45309;font-weight:800}
+.past{opacity:.5}
+tr.me td.first{color:var(--accent)}
+tr.me td.first::after{content:" ★"}
+.c{display:inline-block;min-width:26px;height:26px;line-height:26px;padding:0 5px;border-radius:6px;font-size:13.8px;font-weight:800}
+.c.P{background:#4ade80;color:#052e16}.c.M{background:#60a5fa;color:#0b1e4a}.c.O{background:#e2e8f0;color:#475569}
+.c.now{box-shadow:0 0 0 2px #ff1f1f}
+.hl{display:flex;gap:8px;align-items:center;padding:6px 10px;margin-top:6px;border-radius:9px;font-size:13.5px;font-weight:700}
+.hl .d{min-width:44px;font-weight:800}.hl .n{flex:1}.hl .k{font-size:11px;font-weight:800}
+.hl.L{background:rgba(255,160,140,.16);color:#c2410c}.hl.C{background:rgba(246,197,106,.2);color:#b45309}
+.note{font-size:12px;color:var(--muted);margin:10px 2px 0;line-height:1.5}
+.sum{display:flex;gap:6px;margin-top:10px}
+.sum div{flex:1;text-align:center;border-radius:10px;padding:8px 2px;background:var(--bg);font-size:11.5px;font-weight:700;color:var(--muted)}
+.sum b{display:block;font-size:17px;color:var(--text)}
+</style>
+<div class="sec"><h2>Jadwal Bulanan</h2><span id="me">belum ada tanda</span></div>
+<div class="card">
+  <div class="nav"><button id="prev" aria-label="Bulan sebelumnya">‹</button><div class="m" id="mlabel"></div><button id="next" aria-label="Bulan berikutnya">›</button><button class="go" id="goto">Hari ini</button></div>
+  <div class="tw" id="tw"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+  <div class="sum" id="sum"></div>
+  <div id="hl"></div>
+  <p class="note">Pola 2 hari P → 2 hari M → 2 hari O, berulang terus sampai Desember 2027. Garis merah = sedang bertugas. ✕ = hari sudah lewat. Libur nasional & cuti bersama mengacu SKB 3 Menteri 2026 & 2027.</p>
+</div>
+
+</div>
+<script>
+(function(){
+  var GUARDS=['Heriyandi','Pachruroji','Rojali'],CYCLE=['P','P','M','M','O','O'],OFFSET={Heriyandi:5,Pachruroji:3,Rojali:1};
+  var NAME={P:'Pagi',M:'Malam',O:'Off'};
+  var ANCHOR=Date.UTC(2026,9,31); // 31 Okt 2026 = hari ke-0
+  var BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  var BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  var HARI=['Min','Sen','Sel','Rab','Kam','Jum','Sab'],HARI_L=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  var MIN=[2026,10],MAX=[2027,11];
+  var HOL={};
+  (function(){
+    function a(t,l){l.forEach(function(x){x[0].split(',').forEach(function(d){HOL[d]=[x[1],t];});});}
+    a('L',[['2026-01-01','Tahun Baru 2026'],['2026-01-16','Isra Mikraj'],['2026-02-17','Tahun Baru Imlek 2577'],['2026-03-19','Hari Suci Nyepi'],['2026-03-21,2026-03-22','Idulfitri 1447 H'],['2026-04-03','Wafat Yesus Kristus'],['2026-04-05','Paskah'],['2026-05-01','Hari Buruh'],['2026-05-14','Kenaikan Yesus Kristus'],['2026-05-27','Iduladha 1447 H'],['2026-05-31','Hari Raya Waisak'],['2026-06-01','Hari Lahir Pancasila'],['2026-06-16','Tahun Baru Islam 1448 H'],['2026-08-17','HUT Kemerdekaan RI'],['2026-08-25','Maulid Nabi Muhammad SAW'],['2026-12-25','Natal'],
+      ['2027-01-01','Tahun Baru 2027'],['2027-01-05','Isra Mikraj'],['2027-02-06','Tahun Baru Imlek 2578'],['2027-03-08','Hari Suci Nyepi'],['2027-03-10,2027-03-11','Idulfitri 1448 H'],['2027-03-26','Wafat Yesus Kristus'],['2027-03-28','Paskah'],['2027-05-01','Hari Buruh'],['2027-05-06','Kenaikan Yesus Kristus'],['2027-05-17','Iduladha 1448 H'],['2027-05-20','Hari Raya Waisak'],['2027-06-01','Hari Lahir Pancasila'],['2027-06-06','Tahun Baru Islam 1449 H'],['2027-08-15','Maulid Nabi Muhammad SAW'],['2027-08-17','HUT Kemerdekaan RI'],['2027-12-25','Natal'],['2027-12-26','Isra Mikraj']]);
+    a('C',[['2026-02-16','Cuti Bersama Imlek'],['2026-03-18','Cuti Bersama Nyepi'],['2026-03-20,2026-03-23,2026-03-24','Cuti Bersama Idulfitri'],['2026-05-15','Cuti Bersama Kenaikan Yesus Kristus'],['2026-05-28','Cuti Bersama Iduladha'],['2026-12-24','Cuti Bersama Natal'],
+      ['2027-02-05','Cuti Bersama Imlek'],['2027-03-09,2027-03-12,2027-03-15','Cuti Bersama Idulfitri'],['2027-03-25','Cuti Bersama Wafat Yesus Kristus'],['2027-05-18','Cuti Bersama Iduladha'],['2027-05-19','Cuti Bersama Waisak'],['2027-12-24','Cuti Bersama Natal']]);
+  })();
+
+  function pad(n){return(n<10?'0':'')+n}
+  function key(y,m,d){return y+'-'+pad(m+1)+'-'+pad(d)}
+  function dayOff(y,m,d){return Math.round((Date.UTC(y,m,d)-ANCHOR)/86400000)}
+  function code(p,off){return CYCLE[(((off+OFFSET[p])%6)+6)%6]}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function $(i){return document.getElementById(i)}
+
+  var mine='';try{mine=localStorage.getItem('jadwal_me')||''}catch(e){}
+  var t0=new Date(),vy=t0.getFullYear(),vm=t0.getMonth();
+  if(vy*12+vm<MIN[0]*12+MIN[1]){vy=MIN[0];vm=MIN[1]}
+  if(vy*12+vm>MAX[0]*12+MAX[1]){vy=MAX[0];vm=MAX[1]}
+
+  // Yang sedang bertugas: P 07:00–19:00, M 19:00–07:00 (setelah tengah malam masih hitungan kemarin)
+  function running(){var n=new Date(),h=n.getHours(),off=dayOff(n.getFullYear(),n.getMonth(),n.getDate());
+    if(h>=7&&h<19)return{c:'P',off:off};if(h>=19)return{c:'M',off:off};return{c:'M',off:off-1}}
+  function runner(r){return GUARDS.filter(function(p){return code(p,r.off)===r.c})[0]}
+
+  function renderToday(){
+    var n=new Date(),off=dayOff(n.getFullYear(),n.getMonth(),n.getDate()),r=running(),rn=runner(r);
+    $('todayLbl').textContent='Hari Ini · '+HARI_L[n.getDay()]+', '+n.getDate()+' '+BULAN[n.getMonth()]+' '+n.getFullYear();
+    $('today').innerHTML=GUARDS.map(function(p){
+      var c=code(p,off),live=(p===rn),early=live&&r.off!==off;
+      if(live)c=r.c;
+      return '<div class="tc '+c+(p===mine?' me':'')+'" data-p="'+p+'"><b>'+p+'</b><strong>'+c+'</strong><small>'+NAME[c]+'</small>'+
+        (live?'<span class="live"><i></i>Bertugas'+(early?' s/d 07:00':'')+'</span>':'')+'</div>';
+    }).join('');
+    var h=HOL[key(n.getFullYear(),n.getMonth(),n.getDate())],el=$('hol');
+    if(h){el.hidden=false;el.className='hl '+h[1];el.style.marginTop='10px';el.innerHTML='<span class="n">🎉 Hari ini '+(h[1]==='L'?'libur nasional':'cuti bersama')+': '+esc(h[0])+'</span>';return}
+    var t=new Date(n.getFullYear(),n.getMonth(),n.getDate()),best=null;
+    Object.keys(HOL).sort().forEach(function(k){if(best||HOL[k][1]!=='L')return;var q=k.split('-'),d=new Date(+q[0],+q[1]-1,+q[2]);if(d>t)best=[d,HOL[k][0]]});
+    if(!best){el.hidden=true;return}
+    el.hidden=false;el.className='hl L';el.style.marginTop='10px';
+    el.innerHTML='<span class="n">📅 Libur berikutnya: '+esc(best[1])+' · '+best[0].getDate()+' '+BLN[best[0].getMonth()]+' ('+Math.round((best[0]-t)/86400000)+' hari lagi)</span>';
+  }
+
+  function renderTable(){
+    var n=new Date(),days=new Date(vy,vm+1,0).getDate(),r=running(),rn=runner(r),rd=new Date(ANCHOR+r.off*86400000);
+    var rY=rd.getUTCFullYear(),rM=rd.getUTCMonth(),rD=rd.getUTCDate(),today0=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+    $('mlabel').textContent=BULAN[vm]+' '+vy;
+    $('prev').disabled=(vy*12+vm<=MIN[0]*12+MIN[1]);
+    $('next').disabled=(vy*12+vm>=MAX[0]*12+MAX[1]);
+    var ds=[],head='<tr><th class="first">Nama</th>',d;
+    for(d=1;d<=days;d++){
+      var dt=new Date(vy,vm,d),h=HOL[key(vy,vm,d)];
+      var x={d:d,off:dayOff(vy,vm,d),tod:dt.getTime()===today0.getTime(),live:(vy===rY&&vm===rM&&d===rD),hol:h};
+      x.past=!x.live&&dt<today0;ds.push(x);
+      head+='<th class="'+(x.tod?'tod ':'')+(h?(h[1]==='L'?'hol ':'cut '):'')+(x.past?'past':'')+'"'+(h?' title="'+esc(h[0])+'"':'')+(x.tod?' id="todcol"':'')+'>'+(x.past?'<span style="color:var(--danger)">✕</span><br>':'')+HARI[dt.getDay()]+'<br>'+d+'</th>';
+    }
+    $('th').innerHTML=head+'</tr>';
+    $('tb').innerHTML=GUARDS.map(function(p){
+      return '<tr'+(p===mine?' class="me"':'')+'><td class="first">'+p+'</td>'+ds.map(function(x){
+        var c=code(p,x.off);
+        return '<td class="'+(x.tod?'tod ':'')+(x.hol?(x.hol[1]==='L'?'hol ':'cut '):'')+(x.past?'past':'')+'"><span class="c '+c+((x.live&&p===rn)?' now':'')+'">'+c+'</span></td>';
+      }).join('')+'</tr>';
+    }).join('');
+    // ringkasan untuk orang yang ditandai
+    var s=$('sum');
+    if(mine){var cnt={P:0,M:0,O:0};ds.forEach(function(x){cnt[code(mine,x.off)]++});
+      s.innerHTML='<div><b>'+cnt.P+'</b>Pagi</div><div><b>'+cnt.M+'</b>Malam</div><div><b>'+cnt.O+'</b>Off</div>';s.style.display='flex'}
+    else s.style.display='none';
+    $('me').textContent=mine?'★ '+mine:'belum ada tanda';
+    var hl=ds.filter(function(x){return x.hol}).map(function(x){
+      return '<div class="hl '+x.hol[1]+'"><span class="d">'+x.d+' '+BLN[vm]+'</span><span class="n">'+esc(x.hol[0])+'</span><span class="k">'+(x.hol[1]==='L'?'LIBUR':'CUTI')+'</span></div>';}).join('');
+    $('hl').innerHTML=hl||'<p class="note" style="margin-top:10px">Tidak ada libur nasional bulan ini.</p>';
+  }
+  function scrollToToday(){var e=$('todcol'),w=$('tw');if(e&&w)w.scrollLeft=Math.max(0,e.offsetLeft-w.clientWidth/2+20)}
+
+  $('prev').onclick=function(){vm--;if(vm<0){vm=11;vy--}renderTable();scrollToToday()};
+  $('next').onclick=function(){vm++;if(vm>11){vm=0;vy++}renderTable();scrollToToday()};
+  $('goto').onclick=function(){var n=new Date();vy=n.getFullYear();vm=n.getMonth();
+    if(vy*12+vm<MIN[0]*12+MIN[1]){vy=MIN[0];vm=MIN[1]}if(vy*12+vm>MAX[0]*12+MAX[1]){vy=MAX[0];vm=MAX[1]}
+    renderTable();scrollToToday()};
+  $('today').onclick=function(e){var c=e.target.closest('.tc');if(!c)return;var p=c.dataset.p;
+    mine=(mine===p)?'':p;try{localStorage.setItem('jadwal_me',mine)}catch(x){}renderToday();renderTable()};
+
+  function tick(){var n=new Date();$('clk').textContent=pad(n.getHours())+':'+pad(n.getMinutes())+':'+pad(n.getSeconds());
+    $('dt').textContent=HARI_L[n.getDay()]+', '+n.getDate()+' '+BULAN[n.getMonth()]+' '+n.getFullYear();return n}
+  var lastMin=-1;
+  tick();renderToday();renderTable();scrollToToday();
+  setInterval(function(){var n=tick();if(n.getMinutes()!==lastMin){lastMin=n.getMinutes();renderToday();renderTable()}},1000);
+
+  if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
+})();
+</script>
+</body></html>
